@@ -607,3 +607,11 @@ a.botao-sec { color: var(--tinta); text-decoration: none; }
 .pp-modo { margin-bottom: 16px; flex-wrap: wrap; }
 @media (max-width: 640px) { .pp-modelos { grid-template-columns: 1fr; } }
 .pp-sub { margin: 8px 0 0; font-size: 15px; font-family: inherit; font-weight: 600; color: var(--tinta-2); }
+/* dados da empresa na Visão geral */
+.emp-card { margin: 20px 0; }
+.emp-lista { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.emp-lista > div { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #EEF1EF; font-size: 14.5px; min-width: 0; }
+.emp-lista dt { color: var(--tinta-2); font-size: 13px; }
+.emp-lista dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .emp-lista { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .emp-lista > div { grid-template-columns: 1fr auto; } .emp-lista dt { grid-column: 1 / -1; } }

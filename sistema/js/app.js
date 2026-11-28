@@ -190,6 +190,7 @@
           </a>`; }).join("")}
         <button class="bloco-novo" data-acao="novo-cliente">+ Novo cliente</button>
       </section>
+      ${SIS.empresa ? SIS.empresa.cartao() : ""}
       <section class="painel-prazos">
         <h2>Próximos prazos</h2>
         ${proximos.length ? `<ul class="lista-prazos">${proximos.map(({ i, c }) => { const est = estadoPrazo(i); return `

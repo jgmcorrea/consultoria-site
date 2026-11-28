@@ -69,7 +69,12 @@
   // a contratada é a empresa da Isadora (pessoa jurídica), com ela como responsável técnica;
   // sem a razão social preenchida, o contrato sai no nome dela (pessoa física), como nos modelos antigos
   const CONTRATADA_PADRAO = () => ({ empresa: "", empresa_cnpj: "", empresa_sede: "", nome: "Isadora de Andrade Paulo", nacionalidade: "brasileira", estado_civil: "", profissao: "Engenheira de Alimentos", registro: "", rg: "", cpf: "", endereco: "", pagamento: "" });
-  const contratada = () => ({ ...CONTRATADA_PADRAO(), ...(cfg("contratada")?.valor || {}) });
+  // razão social, CNPJ e sede vêm dos "Dados da empresa" da Visão geral enquanto não forem preenchidos aqui
+  const contratada = () => {
+    const k = { ...CONTRATADA_PADRAO(), ...(cfg("contratada")?.valor || {}) }, e = SIS.empresa && SIS.empresa.dados();
+    if (e) { k.empresa ||= e.nome || ""; k.empresa_cnpj ||= e.cnpj || ""; k.empresa_sede ||= SIS.empresa.endereco(e); }
+    return k;
+  };
 
   const propostasDe = (id) => S.dados.propostas.filter((a) => a.prospect_id === id).sort((a, b) => String(b.criado_em || "").localeCompare(String(a.criado_em || "")));
   // a proposta que vale para o contrato: a enviada mais recente; sem enviada, a mais recente
