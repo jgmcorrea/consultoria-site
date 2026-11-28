@@ -736,7 +736,7 @@ function calc(R){
     if(hid&&hid.H>0&&!pres.includes("glicose")) W.push("A lactase forma glicose no produto: confira a advertência “DIABÉTICOS: CONTÉM GLICOSE” (RDC 715/2022, art. 8º, I).");
   }
   if(lupa.vedados.length) I.push(`Lupa vedada para ${joinE(lupa.vedados)} (Anexo XVI, IN 75/2020${modo16==="cond"?"; RDC 429/2020, art. 18, §2º: só entram os nutrientes alterados por ingredientes opcionais":""}).`);
-  if(lupa.precisa&&!(area>0)) W.push("Informe as medidas do painel principal para dimensionar a lupa (Anexo XVIII, IN 75/2020).");
+  if(lupa.precisa&&!(area>0)) W.push("Informe largura e altura do painel principal para dimensionar a lupa (IN 75/2020, Anexo XVIII).");
   if(Object.values(R.alegacoes||{}).some(Boolean)) alegacoesNut(R,{pv,b100,eP,e100,porcao,un,lupa,linhas}).forEach(a=>{ if(!a.ok) W.push(`Alegação “${a.texto}” não atende ao Anexo XX da IN 75/2020: ${a.motivo}`) });
   const Cret={E,W,I,ings,massaFinal,tot,N,per100g,b100,pv,e100,eP,un,liquido,dens,cont,contPeso,drenado,temDren,ref,individual,porcao,porcoesTxt,porcTxt,medida,linhas,nsSimpl,NS,lupa,lactose,restLac,extra,claimLac,area,hid,calc100,calcP,decl,P_AV,CONF,LAC_AV};
   avisosExtras(R,Cret); return Cret;
@@ -1121,10 +1121,11 @@ function lupaMedidas(R,C){
     if(minPt&&pt<minPt){pt=minPt;motivo=`fonte elevada ao mínimo de ${minPt} pt (art. 22, parágrafo único, RDC 429/2020)`}
     if(pt>maxPt){pt=maxPt;motivo=`fonte limitada ao máximo de ${maxPt} pt (art. 22, parágrafo único, RDC 429/2020)`}
     Y=yDePt(pt);
-  } else {pt=9;Y=yDePt(pt);motivo="medidas do painel não informadas: desenho em 9 pt"}
+  } else {pt=9;Y=yDePt(pt);motivo=""}
   const w=bw*Y,h=bh*Y, areaMM=U1.area*Y*Y;
   return {Y,Z:LU.BW*Y,pt,w,h,pct,area:A,blocks,motivo,ocup:A>0?areaMM/(A*100)*100:null,modelo,cells};
 }
+const LUPA_PROV="Tamanho provisório — tamanho do painel principal não informado";
 function layLupa(R,C){
   const M=lupaMedidas(R,C); if(!M) return null; const {Y,cells}=M; const ops=[]; const sx=narrowScale(); const fs=LU.FS*Y;
   const o=LU.EO; const T=(x,y)=>[(x+o)*Y,(y+o)*Y];
@@ -1382,7 +1383,7 @@ function itensDoRotulo(ref){
   {const fx=faixaPeso(C.contPeso,C.liquido); add(PP,"conteudo",C.liquido?"Volume líquido":"Peso líquido",P.conteudo?`${P.conteudo} ${P.unidade} — ${fx?`algarismos com altura mínima de ${fx.h}; símbolo da unidade com no mínimo 2/3 dessa altura; `:""}espaço entre o número e o símbolo da unidade; no painel principal (Portaria Inmetro 249/2021).`:"");}
   if(C.temDren) add(PP,"drenado","Peso drenado",`${P.drenado} ${P.unidade} — mesma altura e destaque do peso líquido, no painel principal.`);
   if(T.ogm){const s=simboloT(C); add(PP,"transgenico","Transgênico: frase e símbolo “T”",`${T.ogm} — junto ao símbolo “T” (lado mínimo ${br(s.lado*10,1)} mm, altura ${br(s.h*10,1)} mm; bordas e “T” pretos, fundo amarelo), no painel principal.`,{vis:layT(s.lado*10)});}
-  if(lup) add(PP,"lupa","Rotulagem nutricional frontal (lupa)",`ALTO EM ${joinE(C.lupa.nutrientes)} — ${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm, na metade superior do painel principal.`,{vis:lup});
+  if(lup) add(PP,"lupa","Rotulagem nutricional frontal (lupa)",`ALTO EM ${joinE(C.lupa.nutrientes)} — ${lup.M.area>0?`${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm`:LUPA_PROV.toLowerCase()}, na metade superior do painel principal.`,{vis:lup});
   add(LI,"ingredientes","Lista de ingredientes",T.ing,{rich:true,nota:"Letras com no mínimo 1 mm, no mesmo painel da tabela nutricional."});
   const av=`${Sz.minAvisoMM} mm, negrito, caixa alta, logo após a lista de ingredientes.`;
   add(LI,"alergicos","Advertência de alérgicos",T.alg,{nota:av}); add(LI,"lactose","Advertência de lactose",T.lac,{nota:av}); add(LI,"gluten","Glúten",T.gluten,{nota:av});
@@ -2146,7 +2147,7 @@ function viewRotulo(R,C){
     </div>
     <div class="stack">
       <div><span class="eyebrow">Rotulagem nutricional frontal</span>
-        ${lup?`<div class="paper ${S.real?"":"fit"}">${svgOf(lup,z)}</div><div class="paper-cap"><span class="num">${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm</span><span>${lup.M.pct?`${br(lup.M.pct,2)}% exigido · ocupa ${br(lup.M.ocup,2)}% de ${br(lup.M.area,1)} cm²`:""} · “ALTO EM” ${br(lup.M.pt,1)} pt${lup.M.motivo?" · "+esc(lup.M.motivo):""}</span></div>
+        ${lup?`<div class="paper ${S.real?"":"fit"}">${svgOf(lup,z)}</div><div class="paper-cap">${!(lup.M.area>0)?`<span class="num">${LUPA_PROV}</span><span>`:`<span class="num">${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm</span><span>`}${lup.M.pct?`${br(lup.M.pct,2)}% exigido · ocupa ${br(lup.M.ocup,2)}% de ${br(lup.M.area,1)} cm²`:""} ${lup.M.area>0?` · “ALTO EM” ${br(lup.M.pt,1)} pt`:""}${lup.M.motivo?" · "+esc(lup.M.motivo):""}</span></div>
           ${(C.lupa.liberadaPor||[]).length?`<div class="alert info">${C.lupa.liberadaPor.map(x=>`${esc(x.n)}: liberado pelo ingrediente opcional ${esc(joinE(x.opc.length?x.opc:["(não identificado)"]))}`).join("; ")} (Anvisa, P&R 169).</div>`:""}
           ${C.lupa.vedados.length?`<div class="alert info">Só ${esc(joinE(C.lupa.nutrientes))}: ${esc(joinE(C.lupa.vedados))} passa${C.lupa.vedados.length>1?"m":""} do limite, mas a lupa é vedada para ${C.lupa.vedados.length>1?"eles":"esse nutriente"} (Anexo XVI; RDC 429/2020, art. 18, §2º).</div>`:""}<p class="small muted">Metade superior do painel principal, em superfície contínua, preto sobre branco (RDC 429/2020, art. 21). Fonte do modelo: Arial Narrow.${C.lupa.opcional?` Lupa opcional: ${esc(joinE(C.lupa.motivosOpc))} (RDC 429/2020, art. 18, §3º).`:""}</p>`
           :C.lupa.vedados.length?`<div class="alert info">Sem lupa: ${esc(joinE(C.lupa.vedados))} passa${C.lupa.vedados.length>1?"m":""} do limite, mas é vedada (Anexo XVI, IN 75/2020).</div>`:`<div class="alert info">Não precisa de lupa: nenhum nutriente atinge os limites do Anexo XV (${C.liquido?"7,5 g / 3 g / 300 mg por 100 ml":"15 g / 6 g / 600 mg por 100 g"}).</div>`}
@@ -2306,9 +2307,10 @@ async function pdfFicha(R,C,T,tabs,lup,dec){
     para("A frase vai no painel principal, junto ao símbolo “T” (em tamanho real, mínimo). "+textoSimboloT(C),{size:8,cor:CINZA}); }
   if(C.lupa.dispensada.length) kv("Rotulagem frontal",`Opcional e não aplicada: ${joinE(C.lupa.motivosOpc)} (RDC 429/2020, art. 18, §3º). Sem ela, o produto teria lupa de ${joinE(C.lupa.dispensada)}.`);
   else if(C.lupa.opcional&&C.lupa.precisa) kv("Rotulagem frontal",`Opcional neste produto: ${joinE(C.lupa.motivosOpc)} (RDC 429/2020, art. 18, §3º).`);
-  if(lup){y+=2; h2(`Rotulagem nutricional frontal — ${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm (tamanho real)`); need(lup.h+4); pdfDraw(doc,lup,M,y); y+=lup.h+3;
+  if(lup){y+=2; const prov=!(lup.M.area>0); h2(`Rotulagem nutricional frontal${prov?"":` — ${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm (tamanho real)`}`); need(lup.h+4); pdfDraw(doc,lup,M,y); y+=lup.h+3;
     if((C.lupa.liberadaPor||[]).length) para(`Anexo XVI: ${C.lupa.liberadaPor.map(x=>`${x.n} liberado por ${joinE(x.opc.length?x.opc:["ingrediente opcional"])}`).join("; ")} (Anvisa, P&R 169).`,{size:8.5});
-    para(`A rotulagem nutricional frontal fica no painel principal, na metade superior. "ALTO EM" em ${br(lup.M.pt,1)} pt.${lup.M.pct?` Ocupação de ${br(lup.M.pct,2)}% de ${br(lup.M.area,1)} cm2 do painel principal.`:""}${lup.M.motivo?" "+lup.M.motivo+".":""}${C.lupa.vedados.length?` Lupa vedada para ${joinE(C.lupa.vedados)} (Anexo XVI).`:""}`,{size:8,cor:CINZA})}
+    if(prov){doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...LARANJA);doc.text(LUPA_PROV,M,y+3);y+=6}
+    para(`A rotulagem nutricional frontal fica no painel principal, na metade superior.${prov?"":` "ALTO EM" em ${br(lup.M.pt,1)} pt.`}${lup.M.pct?` Ocupação de ${br(lup.M.pct,2)}% de ${br(lup.M.area,1)} cm2 do painel principal.`:""}${lup.M.motivo?" "+lup.M.motivo+".":""}${C.lupa.vedados.length?` Lupa vedada para ${joinE(C.lupa.vedados)} (Anexo XVI).`:""}`,{size:8,cor:CINZA})}
   h2("Lista de ingredientes e advertências"); {const L=layParas([{txt:T.ing,pt:9.5}],W); need(L.h); pdfDraw(doc,L,M,y); y+=L.h+2;} if(T.alg) para(T.alg,{bold:true}); if(T.lac) para(T.lac,{bold:true}); para(T.gluten,{bold:true});
   if(C.restLac){ (T.restLac||[]).forEach(x=>para(x,{bold:true})); para(`Alimento para dietas com restrição de lactose: ${T.restLac.length>1?"as advertências acima vão":"a advertência acima vai"} em negrito e em destaque (RDC 715/2022, art. 8º). A denominação de venda termina com “para dietas com restrição de lactose” (art. 6º, IV).${C.restLac.manual&&C.restLac.fonte?` Açúcares presentes conforme ${C.restLac.fonte}.`:""}`,{size:8,cor:CINZA}); }
   para(`A lista de ingredientes deve estar no mesmo painel da tabela nutricional. Ingredientes: letras com no mínimo 1 mm. ${T.lac?"Alérgicos, lactose e glúten":"Alérgicos e glúten"}: ${Sz.minAvisoMM} mm, negrito, caixa alta, logo após a lista de ingredientes. Referências: RDC 727/2022 e Lei 10.674/2003.`,{size:8,cor:CINZA});
@@ -2356,7 +2358,7 @@ async function excel(R,C,T,tabs,lup,dec){ const tab=tabs[0];
   secao(s1.addRow(["PAINEL PRINCIPAL"]));
   [["Denominação de venda",P.denominacao],...(alegLac(R)?[["Alegação de lactose",`${alegLac(R)} (próximo à denominação de venda; ${br(C.b100.lac*1000,0)} mg de lactose/100 ${C.un})`]]:[]),["Marca",P.marca],["Conteúdo líquido",P.conteudo?`${P.conteudo} ${P.unidade}`:""],...(C.temDren?[["Peso drenado",`${P.drenado} ${P.unidade}`]]:[]),["Descrição",P.descricao],["Identificação de origem",origemTexto(R)],["Serviço de inspeção",R.inspecao?.servico&&R.inspecao.servico!=="nenhum"?(R.inspecao.servico==="SIE-SC"?"SIE/SC":R.inspecao.servico):""],...(temCarimboModelo3(R.inspecao?.servico)?[["Diâmetro do carimbo",carimboSIF(R,C).d]]:[]),...(podeSisbi(R.inspecao?.servico)&&R.inspecao.sisbi?[["SISBI-POA","Aderido: carimbo do serviço de inspeção + logotipo do SISBI"]]:[]),["Frase de registro",fraseRegistro(R)],["Conservação",P.conservacao],["Validade",P.validade],["Validade após aberto",P.validadeAberto]].forEach(([k,v])=>add(k,v||""));
   s1.addRow([]); secao(s1.addRow(["INGREDIENTES E ADVERTÊNCIAS"])); {const r=s1.addRow(["Lista de ingredientes",""]);r.getCell(1).font=A(10,true);r.getCell(1).alignment={vertical:"top"};r.getCell(2).value={richText:parseRich(T.ing).map(x=>({text:x.t,font:{name:"Arial",size:10,italic:x.i}}))};r.getCell(2).alignment={wrapText:true,vertical:"top"}} add("Alérgicos",T.alg||"Não há advertência",{b:!!T.alg}); add("Lactose",T.lac||"Não declarar",{b:!!T.lac}); add("Glúten",T.gluten,{b:true}); (T.restLac||[]).forEach(x=>add("Dieta com restrição de lactose",x,{b:true})); if(T.ogm) add("Transgênico",T.ogm,{b:true});
-  s1.addRow([]); secao(s1.addRow(["TABELA E LUPA"])); add("Lupa",(C.lupa.precisa?`ALTO EM ${C.lupa.nutrientes.join(", ")}${lup?` — ${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm, ${br(lup.M.pt,1)} pt`:""}`:"Não precisa")+(C.lupa.vedados.length?` · vedada para ${joinE(C.lupa.vedados)} (Anexo XVI)`:""));
+  s1.addRow([]); secao(s1.addRow(["TABELA E LUPA"])); add("Lupa",(C.lupa.precisa?`ALTO EM ${C.lupa.nutrientes.join(", ")}${lup?(lup.M.area>0?` — ${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm, ${br(lup.M.pt,1)} pt`:` — ${LUPA_PROV.toLowerCase()}`):""}`:"Não precisa")+(C.lupa.vedados.length?` · vedada para ${joinE(C.lupa.vedados)} (Anexo XVI)`:""));
   tabs.forEach((tb,i)=>add(`Tabela nutricional${tabs.length>1?` (${i+1}ª opção)`:""}`,`${NOME_MODELO[tb.modelo].split(",")[0]} · ${tb.modelo==="linear"?"título 8 pt negrito; demais 6 pt":`título ${R.tabela.reduzida?8:10} pt negrito; porções, colunas e nutrientes ${R.tabela.reduzida?6:8} pt; valores 8 pt; rodapé 6 pt`}`));
   const Sz=tamanhos(R,C); add("Tamanhos de fonte",`Ingredientes: letras com no mínimo 1 mm. ${T.lac?"Alérgicos, lactose e glúten":"Alérgicos e glúten"}: ${Sz.minAvisoMM} mm, negrito, caixa alta, logo após a lista de ingredientes (RDC 727/2022 e Lei 10.674/2003).`);
   // Aba Tabela nutricional
