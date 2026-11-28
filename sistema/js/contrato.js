@@ -158,8 +158,8 @@
     item("A CONTRATADA deverá prestar os serviços solicitados pela CONTRATANTE conforme descritivo, especificações e prazos previstos na CLÁUSULA QUARTA.");
     item("A CONTRATADA se obriga a manter absoluto sigilo sobre as operações, dados, estratégias, materiais, informações e documentos da CONTRATANTE, mesmo após a conclusão dos serviços ou do término da relação contratual.");
     item("Os contratos, informações, dados, materiais e documentos inerentes à CONTRATANTE ou a seus clientes deverão ser utilizados, pela CONTRATADA, estritamente para cumprimento dos serviços solicitados pela CONTRATANTE, sendo VEDADO a comercialização ou utilização para outros fins.");
-    item("A CONTRATADA não assume nenhuma responsabilidade pelas consequências de qualquer natureza advindas de informações, declarações ou documentação inidôneas ou incompletas que lhe forem apresentadas, bem como por omissões próprias da CONTRATANTE ou decorrentes do desrespeito à orientação prestada para fins da prestação dos Serviços.");
-    item("A CONTRATADA se compromete a colocar à disposição da CONTRATANTE para dúvidas sobre as informações, documentos, meios, necessários à realização dos Serviços aqui estipulados.");
+    item("A CONTRATADA não assume nenhuma responsabilidade pelas consequências de qualquer natureza advindas de informações, declarações ou documentação inidôneas ou incompletas que lhe forem apresentadas, bem como por omissões próprias da CONTRATANTE ou decorrentes do desrespeito à orientação prestada para fins da prestação dos serviços.");
+    item("A CONTRATADA se compromete a colocar à disposição da CONTRATANTE para dúvidas sobre as informações, documentos, meios, necessários à realização dos serviços aqui estipulados.");
     item("A CONTRATADA deverá fornecer os respectivos documentos fiscais, referente ao(s) pagamento(s) do presente instrumento.");
 
     clausula("DOS HORÁRIOS DE PRESTAÇÃO DO SERVIÇO");
