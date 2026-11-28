@@ -1200,10 +1200,6 @@ function pdfDraw(doc,lay,ox,oy){
     }
   });
 }
-// cópia do desenho ampliada k vezes (só para leitura na ficha)
-function escalaLay(lay,k){ const K=["x","y","w","h","r","ry","sw","x1","y1","x2","y2","cx","cy","size"];
-  return {...lay,w:lay.w*k,h:lay.h*k,ops:lay.ops.map(o=>{ const n={...o}; K.forEach(c=>{if(typeof n[c]==="number")n[c]*=k});
-    if(o.pts) n.pts=o.pts.map(p=>p.map(v=>v*k)); if(o.d) n.d=o.d.map(c=>[c[0],...c.slice(1).map(v=>v*k)]); return n })}; }
 function crc32(buf){let c,crc=0xFFFFFFFF;for(let n=0;n<buf.length;n++){c=(crc^buf[n])&0xFF;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c}return (crc^0xFFFFFFFF)>>>0}
 async function pngOf(lay,dpi=600){
   const px=dpi/25.4; const svg=svgOf(lay,px);
@@ -2170,7 +2166,7 @@ function viewRotulo(R,C){
   <div class="card stack"><div><span class="eyebrow">Exportar</span><h2>Arquivos do rótulo</h2><p class="muted small">PDFs em vetor e PNGs a 600 dpi, com as medidas reais em milímetros.</p></div>
     <div class="exports">
       <button data-exp="xlsx"><span class="fmt">EXCEL</span><b>Planilha completa</b><small>Rótulo, tabela formatada, cálculos e imagens</small></button>
-      <button data-exp="pdf"><span class="fmt">PDF</span><b>Ficha do rótulo</b><small>Todos os textos; tabela ampliada para leitura e em tamanho real; lupa em tamanho real</small></button>
+      <button data-exp="pdf"><span class="fmt">PDF</span><b>Ficha do rótulo</b><small>Todos os textos, tabela e lupa em tamanho real</small></button>
       <button data-exp="ft"><span class="fmt">PDF</span><b>Ficha técnica</b><small>Para a empresa e os clientes dela, sem a marca da consultoria</small></button>
       <button data-exp="json"><span class="fmt">JSON</span><b>Backup do rótulo</b><small>Para reabrir ou mover para outro computador</small></button>
       <button data-exp="pend"><span class="fmt">PDF</span><b>Relatório de pendências (uso interno)</b><small>Pendências, avisos confirmados com a fonte e notas internas</small></button>
@@ -2316,12 +2312,7 @@ async function pdfFicha(R,C,T,tabs,lup,dec){
   h2("Lista de ingredientes e advertências"); {const L=layParas([{txt:T.ing,pt:9.5}],W); need(L.h); pdfDraw(doc,L,M,y); y+=L.h+2;} if(T.alg) para(T.alg,{bold:true}); if(T.lac) para(T.lac,{bold:true}); para(T.gluten,{bold:true});
   if(C.restLac){ (T.restLac||[]).forEach(x=>para(x,{bold:true})); para(`Alimento para dietas com restrição de lactose: ${T.restLac.length>1?"as advertências acima vão":"a advertência acima vai"} em negrito e em destaque (RDC 715/2022, art. 8º). A denominação de venda termina com “para dietas com restrição de lactose” (art. 6º, IV).${C.restLac.manual&&C.restLac.fonte?` Açúcares presentes conforme ${C.restLac.fonte}.`:""}`,{size:8,cor:CINZA}); }
   para(`A lista de ingredientes deve estar no mesmo painel da tabela nutricional. Ingredientes: letras com no mínimo 1 mm. ${T.lac?"Alérgicos, lactose e glúten":"Alérgicos e glúten"}: ${Sz.minAvisoMM} mm, negrito, caixa alta, logo após a lista de ingredientes. Referências: RDC 727/2022 e Lei 10.674/2003.`,{size:8,cor:CINZA});
-  tabs.forEach((tab,i)=>{ const k=Math.min(2,W/tab.w,(BASE-M-30)/tab.h); const amp=k>1.05?escalaLay(tab,k):null;
-    need((amp?amp.h+6:0)+16); h2(`Tabela nutricional (${i+1}ª opção: ${NOME_MODELO[tab.modelo].split(",")[0]})`);
-    if(amp){ need(amp.h+6); pdfDraw(doc,amp,M,y); y+=amp.h+1.5; doc.setFont("helvetica","italic");doc.setFontSize(8);doc.setTextColor(...CINZA);
-      doc.text(`Ampliada para leitura (${br(k,1)}×). Tamanho real: ${brFix(tab.w,1)} × ${brFix(tab.h,1)} mm — abaixo.`,M,y+2.8); y+=6; }
-    need(tab.h+(amp?9:4)); if(amp){doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(...CINZA);doc.text("Tamanho real (referência para a gráfica):",M,y+2.8);y+=4.5}
-    pdfDraw(doc,tab,M,y); y+=tab.h+2;
+  tabs.forEach((tab,i)=>{need(tab.h+16); h2(`Tabela nutricional (${i+1}ª opção: ${NOME_MODELO[tab.modelo].split(",")[0]})`); need(tab.h+4); pdfDraw(doc,tab,M,y); y+=tab.h+2;
     {const red=tab.modelo==="linear"||R.tabela.reduzida; para(`Fonte: título "INFORMAÇÃO NUTRICIONAL" ${red?8:10} pt negrito; demais informações ${red?6:8} pt${red?"":"; rodapé 6 pt"} (Anexo XII, IN 75/2020). ${fontesTab(red)}, 100% preto em fundo branco.`,{size:8,cor:CINZA});} y+=2;});
   // valores declarados (laudo ou margem) não são comentados na ficha: a tabela já mostra o valor final
   h2("Demais informações"); kv("Conservação",P.conservacao);
