@@ -334,6 +334,7 @@ function migrar(R){
   R.ingredientes.forEach(respIng);
   if(!R.lactase) R.lactase={modo:"residual",residualMg:"",pct:"",fonte:""};
   if(!R.distribuidor) R.distribuidor={ativo:false,expressao:"Distribuído por",razao:"",endereco:"",municipio:"",uf:"",cep:"",pais:"Brasil",cnpj:"",telefone:"",email:""};
+  if(typeof R.glutenCruzada==="object"&&R.glutenCruzada!==null) R.glutenCruzada=Object.keys(R.glutenCruzada).length>0&&false;
   if(!R.origemD) R.origemD={expressao:"Fabricado em",razao:"",classificacao:"",endereco:"",municipio:"",uf:"",cep:"",pais:"Brasil",cnpj:"",telefone:"",email:"",industria:true};
   {const c=R.origemD.classificacao; if(c){const m=CLASSIF_EST.flatMap(g=>g[1]).find(x=>fold(x)===fold(c)); if(m) R.origemD.classificacao=m;}}
   if(!R.inspecao||(!R.inspecao.servico&&R.relatorio?.sif)){ const rd=R.relatorio||{}; R.inspecao={servico:rd.sif?"SIF":"",orgao:"",regEstab:rd.registroSif||"",regProduto:"",frase:rd.expressao||""}; }
@@ -859,6 +860,7 @@ function avisosExtras(R,C){ if(R._semNF||R._semFam||R._semOpc) return; let T; tr
     if(soltos.length) C.W.push(`As observações citam ${soltos.map(w=>`“${w}”`).join(", ")}, que parece${soltos.length>1?"m":""} alegação ou destaque do painel. Cadastre em “Alegações nutricionais” ou “Destaques do painel principal” (etapa Porção e embalagem) para o sistema conferir.`); }
   { const fi=familiaInfo(R); if(fi.base&&fi.base.mudouBase) C.W.push(`A formulação do rótulo-base “${fi.base.nome}” mudou: atualize este rótulo e reemita (etapa Formulação).`);
     if(fi.base&&fi.base.mudouLocal) C.W.push("A formulação deste rótulo foi alterada e não bate mais com a da família (etapa Formulação).");
+    if(fi.base&&fi.base.glutenDif) C.W.push(`Contaminação cruzada com glúten diferente do rótulo-base “${fi.base.nome}”: ${fi.base.glutenDif.aqui?"marcada aqui":"desmarcada aqui"} e ${fi.base.glutenDif.base?"marcada":"desmarcada"} no rótulo-base (etapa Formulação).`);
     fi.variantes.filter(v=>v.desatualizado).forEach(v=>C.I.push(`Rótulo da mesma família com a formulação antiga: “${v.nome}”. Ele precisa ser atualizado e reemitido.`)); }
   if(/\bnatural\b/.test(fold(R.produto.denominacao||""))){ const nl=C.ings.filter(i=>i.nome.trim()&&nz(i.qtd)>0&&!i.aditivo&&!i.lactase&&!/\b(fermento|fermentos|cultura|culturas|lactico|lacticos|coalho|agua|sal)\b/.test(fold(i.nome))&&!(RX_LACTEO.test(fold(i.nome))&&!RX_NAO_LACTEO.test(fold(i.nome))));
     if(nl.length) C.W.push(`A denominação usa “natural”, mas há ingrediente não lácteo na formulação (${joinE(nl.map(i=>i.nome))}). Em leites fermentados, o produto com adição de ingrediente não lácteo é “com adições” (IN 46/2007). Confira a denominação no RTIQ e no registro do produto.`); }
@@ -1061,12 +1063,12 @@ function layLinear(R,C){
   const H=(y,lw)=>ops.push({t:"line",x1:P(M),y1:P(y),x2:P(W-M),y2:P(y),sw:P(lw)});
   let y=2.4+8; T(M,y,"INFORMAÇÃO NUTRICIONAL",8,{bold:true}); marks.titleBase=P(y);
   y+=2.2; H(y,LWT.fina);
-  const sub=[C.porcoesTxt,C.porcTxt].filter(Boolean).join(" ● "); y+=7.2; T(M,y,sub,6); marks.subBase=P(y);
+  const sub=[C.porcoesTxt,C.porcTxt].filter(Boolean).join(" ● "); wrap(sub,P(6),false,P(W-2*M)).forEach((l,i)=>{y+=i?6*1.3:7.2; T(M,y,l,6)}); marks.subBase=P(y);
   y+=3.4; H(y,2); marks.thickY=P(y); y+=1.4;
   const linhas=wrapRuns(linearRuns(R,C),P(6),false,P(W-2*M));
   linhas.forEach(l=>{y+=6*1.55; l.forEach(g=>ops.push({t:"text",x:g.x+P(M),y:P(y),s:g.s,size:P(6),bold:!!g.b}))}); marks.bodyBase=P(y);
   y+=3.4; H(y,LWT.media); marks.mediumY=P(y);
-  y+=7; T(M,y,"*Percentual de valores diários fornecidos pela porção.",6); marks.footBase=P(y);
+  wrap("*Percentual de valores diários fornecidos pela porção.",P(6),false,P(W-2*M)).forEach((l,i)=>{y+=i?6*1.3:7; T(M,y,l,6)}); marks.footBase=P(y);
   y+=3.6; ops.push({t:"rect",x:0,y:0,w:P(W),h:P(y),stroke:"#000",sw:P(LWT.borda)});
   return {w:P(W),h:P(y),ops,marks,modelo:"linear"};
 }
@@ -1377,7 +1379,7 @@ function itensDoRotulo(ref){
   {const ds=destaquesInfo(R,C).filter(d=>String(d.texto||"").trim()); if(ds.length) add(PP,"destaques","Destaques do painel principal",ds.map(d=>d.texto).join("; "));}
   {const al=alegacoesNut(R,C); if(al.length) add(PP,"alegacoesNut","Alegações nutricionais",al.map(a=>a.texto+(a.frases.length?` — com a frase “${a.frases.join("”, “")}” (no mínimo 50% do tamanho da alegação)`:"")).join("; ")+(C.lupa.precisa?". Fora da metade superior do painel principal, com letras não maiores que as da lupa.":"."));}
   if(alegLac(R)) add(PP,"alegacao","Alegação sobre lactose",C.lupa.precisa?`${alegLac(R)} — na metade inferior do painel principal (o rótulo tem lupa).`:`${alegLac(R)} — próximo à denominação de venda.`);
-  {const fx=faixaPeso(C.contPeso,C.liquido); add(PP,"conteudo",C.liquido?"Volume líquido":"Peso líquido",P.conteudo?`${P.conteudo} ${P.unidade} — ${fx?`algarismos com altura mínima de ${fx.h} (faixa ${fx.faixa}) e símbolo da unidade com no mínimo 2/3 dessa altura, `:""}com espaço entre o número e o símbolo da unidade (ex.: 400 g, 2,6 kg), no painel principal (Portaria Inmetro 249/2021).`:"");}
+  {const fx=faixaPeso(C.contPeso,C.liquido); add(PP,"conteudo",C.liquido?"Volume líquido":"Peso líquido",P.conteudo?`${P.conteudo} ${P.unidade} — ${fx?`algarismos com altura mínima de ${fx.h}; símbolo da unidade com no mínimo 2/3 dessa altura; `:""}espaço entre o número e o símbolo da unidade; no painel principal (Portaria Inmetro 249/2021).`:"");}
   if(C.temDren) add(PP,"drenado","Peso drenado",`${P.drenado} ${P.unidade} — mesma altura e destaque do peso líquido, no painel principal.`);
   if(T.ogm){const s=simboloT(C); add(PP,"transgenico","Transgênico: frase e símbolo “T”",`${T.ogm} — junto ao símbolo “T” (lado mínimo ${br(s.lado*10,1)} mm, altura ${br(s.h*10,1)} mm; bordas e “T” pretos, fundo amarelo), no painel principal.`,{vis:layT(s.lado*10)});}
   if(lup) add(PP,"lupa","Rotulagem nutricional frontal (lupa)",`ALTO EM ${joinE(C.lupa.nutrientes)} — ${brFix(lup.w,1)} × ${brFix(lup.h,1)} mm, na metade superior do painel principal.`,{vis:lup});
@@ -1681,13 +1683,15 @@ function hashTxt(t){let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCo
 function estavel(v){ if(Array.isArray(v)) return "["+v.map(estavel).join(",")+"]"; if(v&&typeof v==="object") return "{"+Object.keys(v).sort().filter(k=>!["id","_semNF","_semFam","_semOpc"].includes(k)&&v[k]!==""&&v[k]!=null&&v[k]!==false&&!(typeof v[k]==="object"&&!Array.isArray(v[k])&&!Object.keys(v[k]).length)).map(k=>JSON.stringify(k)+":"+estavel(v[k])).join(",")+"}"; return JSON.stringify(v) }
 const hashForm=R=>{ const f=JSON.parse(JSON.stringify(formulaDe(R))); (f.ingredientes||[]).forEach(i=>{try{respIng(i)}catch(e){}}); return hashTxt(estavel(f)) };
 function aplicarFamilia(R,base){ const B=migrar(JSON.parse(JSON.stringify(base.dados))); B._semNF=true; B._semFam=true; const CB=calc(B);
-  FORM_K.forEach(k=>{ R[k]=JSON.parse(JSON.stringify(B[k]??(k==="ingredientes"?[]:{}))) }); R.ingredientes.forEach(i=>i.id=uid());
+  const VAZIO={ingredientes:[],alergCruzada:{},alergCruzEsp:"",glutenCruzada:false,lactase:{},balanco:{},concentracao:{}};
+  FORM_K.forEach(k=>{ const v=B[k]===undefined?VAZIO[k]:B[k]; R[k]=v===undefined?undefined:JSON.parse(JSON.stringify(v)) }); R.glutenCruzada=!!B.glutenCruzada; R.ingredientes.forEach(i=>i.id=uid());
   R.produto.estado=B.produto.estado; R.produto.densidade=B.produto.densidade;
   // valores declarados: sempre por 100 g/ml, que é o que a família tem em comum (a porção muda de embalagem para embalagem)
   R.declarados={}; Object.entries(CB.decl||{}).forEach(([k,d])=>{ R.declarados[k]={v:String(+d.v100.toFixed(4)),base:"100",motivo:d.motivo,fonte:d.fonte} });
   R.familia={baseId:base.id,baseNome:base.nome,hashBase:hashForm(migrar(JSON.parse(JSON.stringify(base.dados)))),hashLocal:hashForm(R),em:new Date().toISOString()}; }
 function familiaInfo(R){ const F=R.familia; const out={base:null,variantes:[]};
   if(F&&F.baseId){ const b=DBR.lista.find(r=>r.id===F.baseId); out.base={nome:b?b.nome:F.baseNome,existe:!!b,mudouBase:b?hashForm(migrar(JSON.parse(JSON.stringify(b.dados))))!==F.hashBase:false,mudouLocal:hashForm(R)!==F.hashLocal}; }
+  if(F&&F.baseId){ const b=DBR.lista.find(r=>r.id===F.baseId); if(b&&!!(b.dados&&b.dados.glutenCruzada)!==!!R.glutenCruzada) out.base.glutenDif={base:!!b.dados.glutenCruzada,aqui:!!R.glutenCruzada}; }
   if(!R._semFam){ const hb=hashForm(R); DBR.lista.filter(r=>!ehVal(r)&&r.id!==R.id&&r.dados&&r.dados.familia&&r.dados.familia.baseId===R.id).forEach(r=>out.variantes.push({id:r.id,nome:r.nome,desatualizado:r.dados.familia.hashBase!==hb})); }
   return out; }
 function familiaCard(R){ const fi=familiaInfo(R); const outros=DBR.lista.filter(r=>!ehVal(r)&&r.id!==R.id&&!(r.dados&&r.dados.familia&&r.dados.familia.baseId)&&(!R.clienteId||r.cliente_id===R.clienteId)).sort((a,b)=>fold(a.nome||"").localeCompare(fold(b.nome||"")));
@@ -2269,14 +2273,34 @@ async function pdfFicha(R,C,T,tabs,lup,dec){
   y=Math.max(y+4,44);
   const need=h=>{if(y+h>BASE){doc.addPage();y=M}};
   const h2=t=>{need(12);y+=3;doc.setFont("helvetica","bold");doc.setFontSize(10.5);doc.setTextColor(...LARANJA);doc.text(t.toUpperCase(),M,y+4);doc.setDrawColor(...LINHA);doc.setLineWidth(0.3);doc.line(M,y+6,M+W,y+6);y+=9};
-  const para=(t,{size=9.5,bold=false,cor=TINTA}={})=>{if(!t)return;doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(...cor);doc.splitTextToSize(String(t),W).forEach(l=>{need(size*0.45);doc.text(l,M,y+size*0.36);y+=size*0.45});y+=2};
-  const kv=(k,v)=>{doc.setFontSize(9);need(5);doc.setFont("helvetica","bold");doc.setTextColor(...CINZA);doc.text(k,M,y+3.2);doc.setFont("helvetica","normal");doc.setTextColor(...TINTA);const ls=doc.splitTextToSize(String(v||"—"),W-45);ls.forEach((l,i)=>{if(i)need(4.2);doc.text(l,M+45,y+3.2);y+=4.2});y+=1};
+  const CLARO=[165,165,165];
+  // referências (normas) saem do meio do texto e vão para uma linha cinza-claro abaixo
+  const tiraRefs=t=>{ const refs=[]; let s=String(t||"");
+    s=s.replace(/\s*\(((?:[^()]|\([^()]*\))*?(?:\bRDC\b|\bIN\b|Portaria|Decreto|\bLei\b|Anexo|Anvisa|\bart\.)(?:[^()]|\([^()]*\))*)\)/g,(m,g)=>{refs.push(g.trim());return ""});
+    s=s.replace(/\s*Referências?:\s*(.+?)\.?\s*$/,(m,g)=>{refs.push(g.trim());return ""});
+    s=s.replace(/(^|\.\s+)((?:RDC|IN|Portaria|Decreto|Lei)\s(?:(?!\.\s+[A-ZÀ-Ú“"])[^])*?)\.?\s*$/,(m,a,g)=>{refs.push(g.trim());return a.trim()?".":""});
+    s=s.replace(/\s+([.,;:])/g,"$1").replace(/([.;,])\1+/g,"$1").replace(/\s{2,}/g," ").replace(/\s+—\s*$/,"").trim();
+    return {s,refs:[...new Set(refs)].join("; ")}; };
+  const para=(t,{size=9.5,bold=false,cor=TINTA,refs=true}={})=>{if(!t)return; const r=refs?tiraRefs(t):{s:String(t),refs:""};
+    doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size); const ls=doc.splitTextToSize(r.s,W); doc.setFontSize(7.5); const lr=r.refs?doc.splitTextToSize(r.refs,W):[];
+    need(ls.length*size*0.45+lr.length*3.3+1);
+    doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(...cor); ls.forEach(l=>{doc.text(l,M,y+size*0.36);y+=size*0.45});
+    if(lr.length){doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...CLARO);lr.forEach(l=>{doc.text(l,M,y+2.7);y+=3.3})} y+=2};
+  const kv=(k,v,o={})=>{ const r=tiraRefs(v||"—"); const X=M+45, LW=W-45; doc.setFontSize(9);
+    let ls, pre=o.destaque&&r.s.startsWith(o.destaque)?o.destaque:"";
+    if(pre){ doc.setFont("helvetica","bold"); const pw=doc.getTextWidth(pre+" "); doc.setFont("helvetica","normal"); const rest=r.s.slice(pre.length).trim(); const p1=doc.splitTextToSize(rest,LW-pw); const l1=p1[0]||""; const resto=rest.slice(l1.length).trim(); ls=[{pre,t:l1,pw},...(resto?doc.splitTextToSize(resto,LW):[]).map(t=>({t}))]; }
+    else { doc.setFont("helvetica","normal"); ls=doc.splitTextToSize(r.s,LW).map(t=>({t})); }
+    doc.setFontSize(7.5); const lr=r.refs?doc.splitTextToSize(r.refs,LW):[];
+    need(Math.max(5,ls.length*4.2+lr.length*3.3)+1); // o item inteiro vai para a mesma página
+    doc.setFontSize(9);doc.setFont("helvetica","bold");doc.setTextColor(...CINZA);doc.text(k,M,y+3.2);
+    ls.forEach(l=>{ doc.setTextColor(...TINTA); if(l.pre){doc.setFont("helvetica","bold");doc.text(l.pre,X,y+3.2);doc.setFont("helvetica","normal");doc.text(l.t,X+l.pw,y+3.2)} else {doc.setFont("helvetica","normal");doc.text(l.t,X,y+3.2)} y+=4.2 });
+    if(lr.length){doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...CLARO);lr.forEach(l=>{doc.text(l,X,y+2.6);y+=3.3})} y+=1 };
   h2("Painel principal"); if(!mesmoNome(P)) kv("Denominação de venda",P.denominacao); if((R.relatorio?.fantasia||"").trim()) kv("Denominação fantasia",R.relatorio.fantasia); kv("Marca",P.marca);
   if(C.novaFormula&&C.novaFormula.precisa) kv("Nova fórmula",`${C.novaFormula.expr} — no painel principal, em caixa alta, negrito e cor contrastante com o fundo, com no mínimo ${C.novaFormula.minMM} mm de altura, por pelo menos 90 dias${C.novaFormula.ate?` (até ${C.novaFormula.ate})`:""} (RDC 727/2022, arts. 20 a 23). Mudou: ${joinE(C.novaFormula.mud)}. As diferenças ficam disponíveis no SAC, QR code ou outro meio (art. 24).`);
   {const ds=(C.destaques||[]).filter(d=>String(d.texto||"").trim()); if(ds.length) kv("Destaques",ds.map(d=>d.texto).join("; "));}
   {const al=alegacoesNut(R,C); if(al.length) kv("Alegações nutricionais",al.map(a=>a.texto+(a.frases.length?` (com a frase: ${a.frases.join("; ")})`:"")).join("; ")+`. Frases complementares com no mínimo 50% do tamanho da alegação, em cor contrastante.${C.lupa.precisa?" Com lupa, as alegações ficam fora da metade superior do painel principal e com letras não maiores que as da lupa (RDC 429/2020, art. 30).":""}`);}
   if(alegLac(R)) kv("Alegação",C.lupa.precisa?`${alegLac(R)} — a alegação deve ficar na metade inferior do painel principal, pois este rótulo possui lupa de ${joinE(C.lupa.nutrientes)} (RDC 429/2020, art. 30).`:`${alegLac(R)} — próximo à denominação de venda (RDC 715/2022).`);
-  {const fx=faixaPeso(C.contPeso,C.liquido); kv(C.liquido?"Volume líquido":"Peso líquido",P.conteudo?`${P.conteudo} ${P.unidade} — ${fx?`algarismos com altura mínima de ${fx.h} (faixa ${fx.faixa}) e símbolo da unidade com no mínimo 2/3 dessa altura; `:""}com espaço entre o número e o símbolo da unidade (ex.: 400 g, 2,6 kg) (Portaria Inmetro 249/2021).`:"");}
+  {const fx=faixaPeso(C.contPeso,C.liquido); kv(C.liquido?"Volume líquido":"Peso líquido",P.conteudo?`${P.conteudo} ${P.unidade} — ${fx?`algarismos com altura mínima de ${fx.h}; símbolo da unidade com no mínimo 2/3 dessa altura; `:""}espaço entre o número e o símbolo da unidade. (Portaria Inmetro 249/2021)`:"",{destaque:`${P.conteudo} ${P.unidade}`});}
   if(C.temDren) kv("Peso drenado",`${P.drenado} ${P.unidade} — mesma altura e destaque do peso líquido, no painel principal (Portaria Inmetro 249/2021).`);
   if(T.ogm){ const hT=Math.max(simboloT(C).h*10,4.2)+6; need(hT+12); doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(...CINZA);doc.text("Transgênico",M,y+3.2); y+=pdfTFrase(doc,C,T,M+45,y,W-45)+2;
     para("A frase vai no painel principal, junto ao símbolo “T” (em tamanho real, mínimo). "+textoSimboloT(C),{size:8,cor:CINZA}); }
